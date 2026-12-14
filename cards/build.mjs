@@ -2,7 +2,8 @@
 //   node cards/build.mjs   → cards/out/ (git-ignored: it carries the phone number)
 //     LuitiEscobar_card_front.pdf / _back.pdf   print files, 89 x 59 mm (trim 85 x 55 + 2 mm bleed per side)
 //     *_bleed.png / *_trim.png                   previews, with bleed and as the card looks after the cut
-// Front: name, role, disciplines and a QR code to the site. Back: contact details over the gradient blobs.
+// Spanish copy. Front: name, role, disciplines and a QR code to the site on a frosted tile over the gradient blobs.
+// Back: contact details on the warm white with a dot-grid accent.
 // No monogram and no photo on the cards (owner's choice).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -12,7 +13,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import QRCode from 'qrcode';
 import sharp from 'sharp';
-import { contact } from '../cv/content.mjs';
+import { contact, cv } from '../cv/content.mjs';
+
+const es = cv.es; // role, disciplines and location in Spanish, shared with the CV
 
 // the phone lives in the git-ignored cv/private.mjs
 try { contact.phone = (await import('../cv/private.mjs')).phone ?? ''; } catch { /* no private file */ }
@@ -28,25 +31,27 @@ const BLEED = 2;
 const PAGE = { w: TRIM.w + BLEED * 2, h: TRIM.h + BLEED * 2 };
 const SAFE = BLEED + 5; // text and QR stay 5 mm inside the cut
 
-// the QR points to the home page; utm_source lets Analytics tell card visits apart
-const QR_URL = 'https://luitiescobar.com/?utm_source=card';
+// the QR points to the Spanish home page; utm_source lets Analytics tell card visits apart
+const QR_URL = 'https://luitiescobar.com/es/?utm_source=card';
 
 const INK = '#141414';
 const INK_2 = '#4a4a47';
 const MUTED = '#8a8a84';
 const BG = '#fafaf7';
-const DISCIPLINES = [
-  ['Graphic Design', '#ff8a3c'],
-  ['Motion Design', '#3a6bff'],
-  ['AI Media', '#ff2e7a'],
-  ['3D', '#3ed23e'],
-];
+const DOT_COLORS = ['#ff8a3c', '#3a6bff', '#ff2e7a', '#3ed23e'];
+const DISCIPLINES = es.disciplines.map((d, i) => [d, DOT_COLORS[i]]);
+
+// frosted tile that holds the QR on the front (mm on the 89 x 59 page)
+const QR_SIZE = 19;
+const TILE = { x: 55, w: 25, pad: 3, r: 2.6 };
+TILE.h = TILE.pad + QR_SIZE + 6.2; // room for the caption under the QR
+TILE.y = (PAGE.h - TILE.h) / 2;
 
 const pt = (mm) => +((mm / 25.4) * 72).toFixed(3);
 const font = (pkg, file) => pathToFileURL(join(root, 'node_modules', '@fontsource', pkg, 'files', file)).href;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** QR as vector paths (no quiet zone: the card leaves at least 4 modules of plain background around it) */
+/** QR as vector paths (no quiet zone: the tile's padding, 3 mm, is wider than the 4 modules the spec asks for) */
 const qrSvg = await QRCode.toString(QR_URL, {
   type: 'svg',
   errorCorrectionLevel: 'M',
@@ -55,7 +60,7 @@ const qrSvg = await QRCode.toString(QR_URL, {
 });
 
 /**
- * Back artwork: the site's blurred gradient blobs and a frosted "lens", rendered to a 600 dpi PNG.
+ * Front artwork: the site's blurred gradient blobs and the frosted tile behind the QR, rendered to a 600 dpi PNG.
  * Baking it into one image keeps blur and transparency out of the PDF, so the print shop's RIP has nothing to flatten.
  */
 const BLOB_PATH = 'M312 68c48 38 70 110 56 172-14 63-64 118-128 132-65 14-142-14-176-72C30 242 40 160 82 104 124 48 200 20 252 30c22 4 42 18 60 38Z';
@@ -66,9 +71,8 @@ const blobs = [
   ['#ffb23c', '#ff8a3c', 41, 35, 22, 22],
   ['#b6f23a', '#3ed23e', 74, -9, 18, 18],
 ];
-const LENS = { cx: 64, cy: 27, r: 12.5 };
-
-function backArt() {
+function frontArt() {
+  const { x, y, w, h, r } = TILE;
   const grads = blobs.map(([a, b], i) => `<radialGradient id="g${i}" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`).join('');
   const shapes = blobs.map(([, , x, y, w, h], i) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="44 28 329 348" preserveAspectRatio="none" overflow="visible"><path d="${BLOB_PATH}" fill="url(#g${i})"/></svg>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE.w}mm" height="${PAGE.h}mm" viewBox="0 0 ${PAGE.w} ${PAGE.h}">
@@ -77,34 +81,43 @@ function backArt() {
     <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter>
     <filter id="frost" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/><feColorMatrix type="saturate" values="1.25"/></filter>
     <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
-    <clipPath id="lens"><circle cx="${LENS.cx}" cy="${LENS.cy}" r="${LENS.r}"/></clipPath>
+    <clipPath id="tile"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/></clipPath>
   </defs>
   <rect width="100%" height="100%" fill="${BG}"/>
   <g filter="url(#soft)" opacity=".92">${shapes}</g>
-  <circle cx="${LENS.cx}" cy="${LENS.cy + 2.4}" r="${LENS.r * 0.92}" fill="${INK}" opacity=".12" filter="url(#shadow)"/>
-  <g clip-path="url(#lens)">
+  <rect x="${x + 1}" y="${y + 2.2}" width="${w - 2}" height="${h - 1.4}" rx="${r}" fill="${INK}" opacity=".12" filter="url(#shadow)"/>
+  <g clip-path="url(#tile)">
     <rect width="100%" height="100%" fill="${BG}"/>
     <g filter="url(#frost)" opacity=".92">${shapes}</g>
-    <circle cx="${LENS.cx}" cy="${LENS.cy}" r="${LENS.r}" fill="#fff" opacity=".3"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" opacity=".8"/>
   </g>
-  <circle cx="${LENS.cx}" cy="${LENS.cy}" r="${LENS.r - 0.12}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".25"/>
+  <rect x="${x + 0.12}" y="${y + 0.12}" width="${w - 0.24}" height="${h - 0.24}" rx="${r - 0.12}" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width=".25"/>
 </svg>`;
 }
 const DPI = 600;
 const px = (mm) => Math.round((mm / 25.4) * DPI);
-const backPng = await sharp(Buffer.from(backArt()), { density: DPI })
+const frontPng = await sharp(Buffer.from(frontArt()), { density: DPI })
   .resize(px(PAGE.w), px(PAGE.h))
   .flatten({ background: BG })
   .png()
   .toBuffer();
-const backImg = `data:image/png;base64,${backPng.toString('base64')}`;
+const frontImg = `data:image/png;base64,${frontPng.toString('base64')}`;
+
+/** Dot grid (the site's geometric accent) as vector circles */
+function dotGrid(cols, rows, pitch, r, color) {
+  const w = (cols - 1) * pitch + r * 2;
+  const h = (rows - 1) * pitch + r * 2;
+  const dots = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) dots.push(`<circle cx="${r + i * pitch}" cy="${r + j * pitch}" r="${r}"/>`);
+  return `<svg class="dots" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}" fill="${color}" aria-hidden="true">${dots.join('')}</svg>`;
+}
 
 function page(side) {
   const head = `<!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
-<title>${esc(contact.name)} · business card · ${side}</title>
+<title>${esc(contact.name)} · tarjeta · ${side === 'front' ? 'anverso' : 'reverso'}</title>
 <style>
   @font-face { font-family: Outfit; font-weight: 200; src: url(${font('outfit', 'outfit-latin-200-normal.woff2')}); }
   @font-face { font-family: Outfit; font-weight: 300; src: url(${font('outfit', 'outfit-latin-300-normal.woff2')}); }
@@ -128,40 +141,41 @@ function page(side) {
   h1 { font-size: 17pt; font-weight: 200; line-height: 1; letter-spacing: -.02em; }
   h1 b { font-weight: 400; }
   .role { margin-top: 2mm; font-size: 8.2pt; color: ${INK_2}; }
-  .disciplines { position: absolute; left: 0; bottom: 0; display: grid; grid-template-columns: auto auto; gap: 1.5mm 4.5mm; }
+  .disciplines { position: absolute; left: 0; bottom: 0; display: grid; gap: 1.5mm; }
   .disciplines span { display: flex; align-items: center; gap: 1.3mm; color: ${INK_2}; }
   .disciplines i { width: 1.5mm; height: 1.5mm; border-radius: 50%; background: var(--dot); flex: none; }
-  /* top nudged down so the QR lines up with the cap height of the name */
-  .qr { position: absolute; right: 0; top: .75mm; width: 19mm; display: flex; flex-direction: column; align-items: center; }
-  .qr svg { display: block; width: 19mm; height: 19mm; }
-  .qr p { margin-top: 2.2mm; white-space: nowrap; letter-spacing: .04em; }
+  .art { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .qr { position: absolute; left: ${TILE.x}mm; top: ${TILE.y + TILE.pad}mm; width: ${TILE.w}mm; display: flex; flex-direction: column; align-items: center; }
+  .qr svg { display: block; width: ${QR_SIZE}mm; height: ${QR_SIZE}mm; }
+  .qr p { margin-top: 1.9mm; white-space: nowrap; letter-spacing: .04em; color: ${INK_2}; }
 </style>
+<img class="art" src="${frontImg}" alt="">
 <div class="safe">
   <h1>Luiti <b>Escobar</b></h1>
-  <p class="role">Multidisciplinary Designer</p>
+  <p class="role">${esc(es.title)}</p>
   <p class="disciplines mono">${DISCIPLINES.map(([d, c]) => `<span><i style="--dot:${c}"></i>${esc(d)}</span>`).join('')}</p>
-  <div class="qr">${qrSvg}<p class="mono">Scan · Portfolio</p></div>
 </div>
+<div class="qr">${qrSvg}<p class="mono">Ver portafolio</p></div>
 </body></html>`;
   }
 
   return `${head}
 <style>
-  .art { position: absolute; inset: 0; width: 100%; height: 100%; }
   .contact { position: absolute; left: 0; bottom: 0; display: grid; gap: 1.2mm; font-size: 7.6pt; }
   .contact .mono { margin-bottom: 1.2mm; }
   .contact b { font-weight: 400; }
   .web { position: absolute; left: 0; top: 0; font-size: 8.4pt; font-weight: 400; letter-spacing: -.005em; }
+  .dots { position: absolute; right: 0; bottom: .6mm; }
 </style>
-<img class="art" src="${backImg}" alt="">
 <div class="safe">
   <p class="web">luitiescobar.com</p>
   <div class="contact">
-    <p class="mono">Contact</p>
+    <p class="mono">Contacto</p>
     ${contact.phone ? `<p><b>${esc(contact.phone)}</b></p>` : ''}
     <p>${esc(contact.email)}</p>
-    <p>Valencia, Spain</p>
+    <p>${esc(es.location)}</p>
   </div>
+  ${dotGrid(9, 6, 2.2, 0.3, '#cfcec7')}
 </div>
 </body></html>`;
 }

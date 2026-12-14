@@ -216,9 +216,11 @@ Default copy lives in pure modules `src/data/siteDefaults.ts` and `src/data/disc
 - [x] Business cards (2026-12-14) for 360imprimir.es: 85 x 55 mm, horizontal, both sides, Couché Mate 350 g, 250 units
       (15,04 EUR + VAT; the format was switched from the 85 x 40 promo size). `node cards/build.mjs` → cards/out/
       (git-ignored, has the phone from cv/private.mjs): front/back PDFs at 89 x 59 mm (2 mm bleed, TrimBox/BleedBox set
-      with pdf-lib because Edge rounds the page size) + PNG previews. Front: name, role, discipline dots, vector QR to
-      https://luitiescobar.com/?utm_source=card. Back: contact over the blobs + lens, baked into a 600 dpi PNG so the PDF
-      has no live blur/transparency. Owner's rules: no "le" monogram and no photo. PDFs are RGB (no Ghostscript here for
+      with pdf-lib because Edge rounds the page size) + PNG previews. **Copy in Spanish** (role, disciplines, location
+      from cv.es). Front: name, role, discipline dots, and the blurred blobs with a frosted tile holding a vector QR to
+      https://luitiescobar.com/es/?utm_source=card ("Ver portafolio"); blobs + tile baked into a 600 dpi PNG so the PDF
+      has no live blur/transparency. Back: web, Contacto (phone, email, Valencia, España) and a dot-grid accent.
+      Owner's rules: no "le" monogram, no photo, and no glass "lens" circle (read as a missing-image placeholder). PDFs are RGB (no Ghostscript here for
       PDF/X-1a/CMYK); the shop accepts PDF and converts, so the saturated blob colours may print a bit duller.
       Not ordered yet: the owner uploads the files and pays.
 - [ ] Confirm placeholder dates (2026-03-xx) of re-uploaded Vimeo pieces
