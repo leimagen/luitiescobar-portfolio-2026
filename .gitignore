@@ -33,8 +33,9 @@ assets/*.psd
 # local CMS dump for draft previews
 .cms-snapshot.json
 
-# generated CV PDFs (contain the phone number)
+# generated CV PDFs and business cards (contain the phone number)
 cv/out/
+cards/out/
 
 # private CV data (phone number) and private project notes
 cv/private.mjs

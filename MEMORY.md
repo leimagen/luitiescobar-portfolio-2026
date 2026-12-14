@@ -2,7 +2,7 @@
 
 Living log of what has been built, where everything lives and what's pending.
 **Update this file at every milestone** (new page/feature, deploy, CMS change, decision).
-Last update: 2026-11-19 (3D interiors projects as drafts)
+Last update: 2026-12-14 (business cards)
 
 ---
 
@@ -95,6 +95,7 @@ npm run dev                      # site dev server
 npm run build && npm run preview # production build, runs on workerd locally (API + D1 local)
 npx astro check                  # type-check
 npx wrangler deploy              # deploy site (after build) → luitiescobar.com, www and workers.dev
+node cards/build.mjs             # business cards → cards/out/ (print PDFs + previews)
 cd studio && npm run dev         # Studio locally (needs studio/.env)
 cd studio && npm run deploy:cf   # build + deploy Studio to cms.luitiescobar.com
 cd studio && npx sanity exec scripts/seedSettings.ts --with-user-token   # create Site settings if missing
@@ -212,4 +213,12 @@ Default copy lives in pure modules `src/data/siteDefaults.ts` and `src/data/disc
       → cv/out/ (git-ignored): EN and ES, each with and without photo, 2 pages, single column (ATS-readable).
       When the About data changes in Sanity, update cv/content.mjs too (it is not synced automatically).
 - [x] www → apex 301 redirect (2026-10-21)
+- [x] Business cards (2026-12-14) for 360imprimir.es: 85 x 55 mm, horizontal, both sides, Couché Mate 350 g, 250 units
+      (15,04 EUR + VAT; the format was switched from the 85 x 40 promo size). `node cards/build.mjs` → cards/out/
+      (git-ignored, has the phone from cv/private.mjs): front/back PDFs at 89 x 59 mm (2 mm bleed, TrimBox/BleedBox set
+      with pdf-lib because Edge rounds the page size) + PNG previews. Front: name, role, discipline dots, vector QR to
+      https://luitiescobar.com/?utm_source=card. Back: contact over the blobs + lens, baked into a 600 dpi PNG so the PDF
+      has no live blur/transparency. Owner's rules: no "le" monogram and no photo. PDFs are RGB (no Ghostscript here for
+      PDF/X-1a/CMYK); the shop accepts PDF and converts, so the saturated blob colours may print a bit duller.
+      Not ordered yet: the owner uploads the files and pays.
 - [ ] Confirm placeholder dates (2026-03-xx) of re-uploaded Vimeo pieces
