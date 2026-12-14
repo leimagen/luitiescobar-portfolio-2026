@@ -222,5 +222,6 @@ Default copy lives in pure modules `src/data/siteDefaults.ts` and `src/data/disc
       has no live blur/transparency. Back: web, Contacto (phone, email, Valencia, España) and a dot-grid accent.
       Owner's rules: no "le" monogram, no photo, and no glass "lens" circle (read as a missing-image placeholder). PDFs are RGB (no Ghostscript here for
       PDF/X-1a/CMYK); the shop accepts PDF and converts, so the saturated blob colours may print a bit duller.
-      Design approved by the owner on 2026-12-14; not ordered yet (the owner uploads the files and pays).
+      Design approved by the owner on 2026-12-14. Not ordered: delivery would be 2026-12-21 and the owner travels
+      2026-12-18, so they will order after returning on 2027-01-10 (the shown price was a promo valid to 2026-12-31).
 - [ ] Confirm placeholder dates (2026-03-xx) of re-uploaded Vimeo pieces
